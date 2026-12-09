@@ -525,8 +525,18 @@ function toggleVoice() {
   if (!on) return toast('Đã tắt loa');
   if (!('speechSynthesis' in window)) return toast('Trình duyệt này không hỗ trợ đọc giọng nói');
   speak('Đã bật loa'); // nói thử, đồng thời "mở khóa" giọng đọc trên điện thoại
-  const v = viVoice();
-  toast(v ? `Đã bật loa · giọng: ${v.name}` : 'Đã bật loa · máy chưa có giọng tiếng Việt');
+  // Android nạp danh sách giọng chậm: chờ tối đa 1,5 giây trước khi kết luận
+  const report = () => {
+    const v = viVoice();
+    toast(v ? `Đã bật loa · giọng: ${v.name}` : 'Đã bật loa · máy chưa có giọng tiếng Việt');
+  };
+  if (speechSynthesis.getVoices().length) report();
+  else {
+    let done = false;
+    const fin = () => { if (!done) { done = true; report(); } };
+    speechSynthesis.addEventListener('voiceschanged', fin, { once: true });
+    setTimeout(fin, 1500);
+  }
 }
 for (const id of ['#btn-voice-lobby', '#btn-voice-setup', '#btn-voice-modal'])
   $(id).addEventListener('click', toggleVoice);
