@@ -522,8 +522,11 @@ function toggleVoice() {
   const on = !voiceOn();
   localStorage.setItem('sam.voice', on ? '1' : '0');
   renderVoiceButtons();
-  toast(on ? 'Đã bật loa đọc tên người Sâm' : 'Đã tắt loa');
-  if (on) speak('Đã bật loa'); // nói thử, đồng thời "mở khóa" giọng đọc trên điện thoại
+  if (!on) return toast('Đã tắt loa');
+  if (!('speechSynthesis' in window)) return toast('Trình duyệt này không hỗ trợ đọc giọng nói');
+  speak('Đã bật loa'); // nói thử, đồng thời "mở khóa" giọng đọc trên điện thoại
+  const v = viVoice();
+  toast(v ? `Đã bật loa · giọng: ${v.name}` : 'Đã bật loa · máy chưa có giọng tiếng Việt');
 }
 for (const id of ['#btn-voice-lobby', '#btn-voice-setup', '#btn-voice-modal'])
   $(id).addEventListener('click', toggleVoice);
@@ -538,7 +541,9 @@ if ('speechSynthesis' in window) speechSynthesis.getVoices(); // nạp sẵn dan
 
 function speak(text) {
   if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
+  // Chrome Android hay "nuốt" câu nói nếu gọi cancel() rồi speak() ngay -> chỉ cancel khi đang nói dở
+  if (speechSynthesis.speaking) speechSynthesis.cancel();
+  speechSynthesis.resume();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'vi-VN';
   const v = viVoice();
