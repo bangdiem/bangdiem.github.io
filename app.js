@@ -494,14 +494,132 @@ $('#btn-save').addEventListener('click', () => {
     return;
   }
   const isSam = $('#chk-sam').checked;
+  // chỉ ăn mừng khi ván vừa thành ván Sâm (thêm mới, hoặc sửa từ ván thường sang Sâm)
+  const prev = state.editingId ? state.rounds.find((r) => r.id === state.editingId) : null;
+  const celebrate = isSam && !(prev && prev.is_sam);
   try {
     if (state.editingId) store.updateRound(state.session, state.editingId, scores, isSam);
     else store.addRound(state.session, scores, isSam);
     state.rounds = state.session.rounds;
     closeRoundModal();
     renderGame();
+    if (celebrate) celebrateSam(scores);
   } catch (e) { toast(e.message); }
 });
+
+/* ---------- ăn mừng ván Sâm: pháo bông + loa đọc tên ---------- */
+
+const voiceOn = () => localStorage.getItem('sam.voice') === '1';
+
+function renderVoiceButtons() {
+  const on = voiceOn();
+  for (const id of ['#btn-voice-lobby', '#btn-voice-setup'])
+    $(id).textContent = on ? '🔊 Đọc tên người Sâm: Bật' : '🔇 Đọc tên người Sâm: Tắt';
+  $('#btn-voice-modal').textContent = on ? '🔊' : '🔇';
+}
+
+function toggleVoice() {
+  const on = !voiceOn();
+  localStorage.setItem('sam.voice', on ? '1' : '0');
+  renderVoiceButtons();
+  toast(on ? 'Đã bật loa đọc tên người Sâm' : 'Đã tắt loa');
+  if (on) speak('Đã bật loa'); // nói thử, đồng thời "mở khóa" giọng đọc trên điện thoại
+}
+for (const id of ['#btn-voice-lobby', '#btn-voice-setup', '#btn-voice-modal'])
+  $(id).addEventListener('click', toggleVoice);
+renderVoiceButtons();
+
+function viVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const vs = speechSynthesis.getVoices();
+  return vs.find((v) => /^vi/i.test(v.lang) && v.localService) || vs.find((v) => /^vi/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) speechSynthesis.getVoices(); // nạp sẵn danh sách giọng
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'vi-VN';
+  const v = viVoice();
+  if (v) u.voice = v;
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+
+function celebrateSam(scores) {
+  // người Sâm = người được nhiều điểm nhất ván
+  const max = Math.max(...scores);
+  const name = state.session.names[scores.indexOf(max)];
+  fireworks();
+  if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
+  toast(`⚡ ${name} Sâm! ⚡`);
+  if (voiceOn()) speak(`${name} Sâm!`);
+}
+
+let fxRunning = false;
+function fireworks(duration = 2800) {
+  if (fxRunning || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  fxRunning = true;
+  const cv = $('#fx');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.classList.remove('hidden');
+  requestAnimationFrame(() => cv.classList.add('show')); // nền tối mờ cho pháo nổi bật
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const colors = ['#ffd23f', '#ff5d73', '#4fd8c4', '#7c6ef2', '#ff9f1c', '#ffffff', '#3ddc97'];
+  const parts = [];
+  const rockets = [];
+  const launch = () => rockets.push({
+    x: W * (0.15 + Math.random() * 0.7), y: H, vx: (Math.random() - 0.5) * 1.5,
+    vy: -(H * 0.017 + Math.random() * H * 0.006), ty: H * (0.15 + Math.random() * 0.3),
+    c: colors[(Math.random() * colors.length) | 0],
+  });
+  const burst = (x, y, c) => {
+    const n = 70 + ((Math.random() * 30) | 0);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, sp = 2 + Math.random() * 4.5;
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1,
+        decay: 0.012 + Math.random() * 0.012, c: Math.random() < 0.25 ? '#fff' : c });
+    }
+  };
+  const t0 = performance.now();
+  let nextLaunch = 0, last = t0;
+  const frame = (t) => {
+    const el = t - t0;
+    const k = Math.min((t - last) / 16.7, 3); // chạy đúng tốc độ dù máy nhanh hay chậm
+    last = t;
+    if (el < duration && el >= nextLaunch) { launch(); if (Math.random() < 0.5) launch(); nextLaunch = el + 280 + Math.random() * 250; }
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = `rgba(0,0,0,${Math.min(0.22 * k, 0.6)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.x += r.vx * k; r.y += r.vy * k; r.vy += 0.12 * k;
+      ctx.fillStyle = r.c;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 2.5, 0, Math.PI * 2); ctx.fill();
+      if (r.y <= r.ty || r.vy >= 0) { burst(r.x, r.y, r.c); rockets.splice(i, 1); }
+    }
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.x += p.vx * k; p.y += p.vy * k; p.vx *= 0.975 ** k; p.vy = p.vy * 0.975 ** k + 0.06 * k; p.life -= p.decay * k;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (el < duration || rockets.length || parts.length) requestAnimationFrame(frame);
+    else {
+      cv.classList.remove('show');
+      setTimeout(() => { ctx.clearRect(0, 0, W, H); cv.classList.add('hidden'); fxRunning = false; }, 400);
+    }
+  };
+  requestAnimationFrame(frame);
+}
 
 /* ---------- lịch sử ---------- */
 
