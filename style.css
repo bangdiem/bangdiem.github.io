@@ -378,10 +378,7 @@ button { font: inherit; border: 0; cursor: pointer; background: none; }
 .data-actions .btn.ghost { background: #eef2f1; color: #5c6b68; }
 .data-note { text-align: center; font-size: 13px; color: #5c6b68; margin-bottom: 14px; }
 
-/* ---- Ván Sâm: pháo bông + nút loa ---- */
+/* ---- Ván Sâm: pháo bông ---- */
 .fx { position: fixed; inset: 0; width: 100vw; height: 100dvh; pointer-events: none; z-index: 60;
   background: rgba(8, 14, 36, 0); transition: background .35s; }
 .fx.show { background: rgba(8, 14, 36, .55); }
-.sam-line { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 14px; }
-.sam-line .sam-toggle { margin: 0; }
-.voice-mini { font-size: 20px; width: 40px; height: 40px; border-radius: 50%; background: #eef2f1; }

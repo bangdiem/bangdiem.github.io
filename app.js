@@ -507,60 +507,9 @@ $('#btn-save').addEventListener('click', () => {
   } catch (e) { toast(e.message); }
 });
 
-/* ---------- ăn mừng ván Sâm: pháo bông + loa đọc tên ---------- */
+/* ---------- ăn mừng ván Sâm: pháo bông ---------- */
 
-const voiceOn = () => localStorage.getItem('sam.voice') === '1';
-
-function renderVoiceButtons() {
-  const on = voiceOn();
-  for (const id of ['#btn-voice-lobby', '#btn-voice-setup'])
-    $(id).textContent = on ? '🔊 Đọc tên người Sâm: Bật' : '🔇 Đọc tên người Sâm: Tắt';
-  $('#btn-voice-modal').textContent = on ? '🔊' : '🔇';
-}
-
-function toggleVoice() {
-  const on = !voiceOn();
-  localStorage.setItem('sam.voice', on ? '1' : '0');
-  renderVoiceButtons();
-  if (!on) return toast('Đã tắt loa');
-  if (!('speechSynthesis' in window)) return toast('Trình duyệt này không hỗ trợ đọc giọng nói');
-  speak('Đã bật loa'); // nói thử, đồng thời "mở khóa" giọng đọc trên điện thoại
-  // Android nạp danh sách giọng chậm: chờ tối đa 1,5 giây trước khi kết luận
-  const report = () => {
-    const v = viVoice();
-    toast(v ? `Đã bật loa · giọng: ${v.name}` : 'Đã bật loa · máy chưa có giọng tiếng Việt');
-  };
-  if (speechSynthesis.getVoices().length) report();
-  else {
-    let done = false;
-    const fin = () => { if (!done) { done = true; report(); } };
-    speechSynthesis.addEventListener('voiceschanged', fin, { once: true });
-    setTimeout(fin, 1500);
-  }
-}
-for (const id of ['#btn-voice-lobby', '#btn-voice-setup', '#btn-voice-modal'])
-  $(id).addEventListener('click', toggleVoice);
-renderVoiceButtons();
-
-function viVoice() {
-  if (!('speechSynthesis' in window)) return null;
-  const vs = speechSynthesis.getVoices();
-  return vs.find((v) => /^vi/i.test(v.lang) && v.localService) || vs.find((v) => /^vi/i.test(v.lang)) || null;
-}
-if ('speechSynthesis' in window) speechSynthesis.getVoices(); // nạp sẵn danh sách giọng
-
-function speak(text) {
-  if (!('speechSynthesis' in window)) return;
-  // Chrome Android hay "nuốt" câu nói nếu gọi cancel() rồi speak() ngay -> chỉ cancel khi đang nói dở
-  if (speechSynthesis.speaking) speechSynthesis.cancel();
-  speechSynthesis.resume();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'vi-VN';
-  const v = viVoice();
-  if (v) u.voice = v;
-  u.rate = 0.95;
-  speechSynthesis.speak(u);
-}
+try { localStorage.removeItem('sam.voice'); } catch { /* ignore */ } // dọn cài đặt loa cũ
 
 function celebrateSam(scores) {
   // người Sâm = người được nhiều điểm nhất ván
@@ -569,11 +518,10 @@ function celebrateSam(scores) {
   fireworks();
   if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
   toast(`⚡ ${name} Sâm! ⚡`);
-  if (voiceOn()) speak(`${name} Sâm!`);
 }
 
 let fxRunning = false;
-function fireworks(duration = 2800) {
+function fireworks(duration = 10000) {
   if (fxRunning || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   fxRunning = true;
   const cv = $('#fx');
