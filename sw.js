@@ -1,6 +1,6 @@
 // Lưu sẵn toàn bộ app trong máy để chạy không cần mạng.
 // Mỗi lần sửa app: tăng VERSION để điện thoại tải bản mới.
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = 'so-diem-' + VERSION;
 const ASSETS = [
   './',
