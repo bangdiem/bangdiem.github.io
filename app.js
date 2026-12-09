@@ -516,8 +516,7 @@ function celebrateSam(scores) {
   const max = Math.max(...scores);
   const name = state.session.names[scores.indexOf(max)];
   fireworks();
-  if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
-  toast(`⚡ ${name} Sâm! ⚡`);
+  toast(`🎉 Chúc mừng ${name} 🎉`);
 }
 
 let fxRunning = false;
