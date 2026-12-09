@@ -816,6 +816,47 @@ function refresh() {
 
 refresh();
 
+/* ---------- nút "Lưu thành App" ---------- */
+
+let installPrompt = null;
+const isStandalone = () =>
+  matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// hiện nút khi: Chrome/Edge cho cài (có sự kiện beforeinstallprompt) hoặc iPhone/iPad chưa cài
+function renderInstallButtons() {
+  const show = !isStandalone() && (installPrompt || isIOS());
+  for (const id of ['#btn-install-lobby', '#btn-install-setup'])
+    $(id).classList.toggle('hidden', !show);
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault(); // giữ lại để bấm nút mới hiện hộp cài
+  installPrompt = e;
+  renderInstallButtons();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  renderInstallButtons();
+  toast('Đã lưu thành App — mở bằng biểu tượng Sổ điểm ngoài màn hình chính');
+});
+
+async function installApp() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') installPrompt = null;
+    renderInstallButtons();
+  } else if (isIOS()) {
+    alert('Trên iPhone/iPad (Safari):\n1. Bấm nút Chia sẻ (ô vuông có mũi tên ↑)\n2. Chọn "Thêm vào MH chính"\n3. Bấm "Thêm"');
+  }
+}
+for (const id of ['#btn-install-lobby', '#btn-install-setup'])
+  $(id).addEventListener('click', () => installApp().catch(() => {}));
+renderInstallButtons();
+
 /* ---------- chạy offline: service worker ---------- */
 
 // cài service worker để app chạy được khi không có mạng
