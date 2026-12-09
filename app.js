@@ -819,15 +819,16 @@ refresh();
 /* ---------- nút "Lưu thành App" ---------- */
 
 let installPrompt = null;
+let justInstalled = false;
 const isStandalone = () =>
   matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-// hiện nút khi: Chrome/Edge cho cài (có sự kiện beforeinstallprompt) hoặc iPhone/iPad chưa cài
+// luôn hiện nút, trừ khi đang mở bằng app đã cài
 function renderInstallButtons() {
-  const show = !isStandalone() && (installPrompt || isIOS());
+  const show = !isStandalone() && !justInstalled;
   for (const id of ['#btn-install-lobby', '#btn-install-setup'])
     $(id).classList.toggle('hidden', !show);
 }
@@ -839,6 +840,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 window.addEventListener('appinstalled', () => {
   installPrompt = null;
+  justInstalled = true;
   renderInstallButtons();
   toast('Đã lưu thành App — mở bằng biểu tượng Sổ điểm ngoài màn hình chính');
 });
@@ -851,6 +853,9 @@ async function installApp() {
     renderInstallButtons();
   } else if (isIOS()) {
     alert('Trên iPhone/iPad (Safari):\n1. Bấm nút Chia sẻ (ô vuông có mũi tên ↑)\n2. Chọn "Thêm vào MH chính"\n3. Bấm "Thêm"');
+  } else {
+    // trình duyệt chưa cho cài 1 chạm: tab ẩn danh, đã cài rồi, hoặc trình duyệt không hỗ trợ
+    alert('Trình duyệt chưa cho cài ngay. Cách cài tay:\n• Điện thoại (Chrome): menu ⋮ → "Thêm vào màn hình chính" hoặc "Cài đặt ứng dụng"\n• Máy tính (Chrome/Edge): biểu tượng cài đặt ở cuối thanh địa chỉ, hoặc menu ⋮ → "Cài đặt Sổ điểm"\n\nLưu ý: tab ẩn danh không cài được app — hãy mở link trong tab thường. Nếu đã cài rồi thì mở app bằng biểu tượng Sổ điểm.');
   }
 }
 for (const id of ['#btn-install-lobby', '#btn-install-setup'])
