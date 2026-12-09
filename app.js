@@ -515,8 +515,25 @@ function celebrateSam(scores) {
   // người Sâm = người được nhiều điểm nhất ván
   const max = Math.max(...scores);
   const name = state.session.names[scores.indexOf(max)];
-  fireworks();
-  toast(`🎉 Chúc mừng ${name} 🎉`);
+  fireworks(FX_MS);
+  showCongrats(name);
+}
+
+const FX_MS = 10000; // thời gian pháo hoa + lời chúc mừng
+let congratsTimer;
+// lời chúc + bó hoa to giữa màn hình, không chặn thao tác bấm
+function showCongrats(name) {
+  const el = $('#congrats');
+  $('#congrats-name').textContent = name;
+  clearTimeout(congratsTimer);
+  el.classList.remove('hidden', 'out');
+  el.style.animation = 'none';
+  void el.offsetWidth; // chạy lại hiệu ứng xuất hiện nếu đang hiện
+  el.style.animation = '';
+  congratsTimer = setTimeout(() => {
+    el.classList.add('out');
+    congratsTimer = setTimeout(() => el.classList.add('hidden'), 600);
+  }, FX_MS);
 }
 
 let fxRunning = false;
