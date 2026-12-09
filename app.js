@@ -839,5 +839,16 @@ refresh();
 
 /* ---------- chạy offline: service worker ---------- */
 
-// bản mới (nếu có) được tải ngầm, lần mở app sau sẽ dùng — không tự tải lại giữa lúc đang nhập điểm
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// cài service worker để app chạy được khi không có mạng
+if ('serviceWorker' in navigator) {
+  // bản mới vừa cài xong: tải lại trang 1 lần, nhưng không làm khi đang mở bảng nhập điểm
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    if (!$('#modal-round').classList.contains('hidden') || !$('#modal-data').classList.contains('hidden')) return;
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+}

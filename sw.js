@@ -1,6 +1,6 @@
 // Lưu sẵn toàn bộ app trong máy để chạy không cần mạng.
 // Mỗi lần sửa app: tăng VERSION để điện thoại tải bản mới.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'so-diem-' + VERSION;
 const ASSETS = [
   './',
@@ -31,10 +31,23 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// lấy từ bộ nhớ trong máy trước, không có mới ra mạng
+// có mạng: lấy bản mới nhất từ mạng (và cập nhật bộ nhớ trong máy);
+// mất mạng hoặc mạng chậm quá 3 giây: dùng bản đã lưu trong máy
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request))
-  );
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const net = fetch(req, { cache: 'no-cache' }).then((res) => {
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    });
+    const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+    try {
+      const res = await Promise.race([net, timeout]);
+      if (res) return res;
+    } catch { /* mất mạng */ }
+    const hit = await cache.match(req, { ignoreSearch: true });
+    return hit || net;
+  })());
 });
