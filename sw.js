@@ -1,6 +1,6 @@
 // Lưu sẵn toàn bộ app trong máy để chạy không cần mạng.
 // Mỗi lần sửa app: tăng VERSION để điện thoại tải bản mới.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const CACHE = 'so-diem-' + VERSION;
 const ASSETS = [
   './',
@@ -12,6 +12,7 @@ const ASSETS = [
   './icon-180.png',
   './icon-192.png',
   './icon-512.png',
+  './meo-nhay.webp',
 ];
 
 self.addEventListener('install', (e) => {

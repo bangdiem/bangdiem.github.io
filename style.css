@@ -390,18 +390,16 @@ button { font: inherit; border: 0; cursor: pointer; background: none; }
   text-align: center; padding: 24px; animation: congrats-in .6s cubic-bezier(.2, 1.4, .4, 1) both;
 }
 .congrats.out { animation: congrats-out .6s ease forwards; }
-.congrats-flower {
-  font-size: min(42vw, 190px); line-height: 1.1;
+.congrats-img {
+  width: min(86vw, 360px); height: auto; aspect-ratio: 1;
   filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .45));
-  animation: flower-sway 2.4s ease-in-out infinite;
 }
 .congrats-text, .congrats-name {
   color: #fff; font-weight: 900; line-height: 1.15;
   text-shadow: 0 3px 0 #c2410c, 0 6px 22px rgba(0, 0, 0, .6);
 }
-.congrats-text { font-size: min(11vw, 52px); margin-top: 6px; color: #ffe066; }
+.congrats-text { font-size: min(11vw, 52px); margin-top: -10px; color: #ffe066; }
 .congrats-name { font-size: min(15vw, 72px); word-break: break-word; }
 @keyframes congrats-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
 @keyframes congrats-out { to { opacity: 0; transform: scale(1.15); } }
-@keyframes flower-sway { 0%, 100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .congrats, .congrats-flower { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .congrats { animation: none; } }

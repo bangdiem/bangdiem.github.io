@@ -527,6 +527,8 @@ function showCongrats(name) {
   $('#congrats-name').textContent = name;
   clearTimeout(congratsTimer);
   el.classList.remove('hidden', 'out');
+  const img = el.querySelector('.congrats-img');
+  img.src = img.src; // cho mèo nhảy lại từ đầu mỗi lần
   el.style.animation = 'none';
   void el.offsetWidth; // chạy lại hiệu ứng xuất hiện nếu đang hiện
   el.style.animation = '';
